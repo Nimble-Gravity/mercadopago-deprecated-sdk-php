@@ -458,6 +458,7 @@ class MPRestClient {
 
         curl_setopt($connect, CURLOPT_USERAGENT, "MercadoPago PHP SDK /v" . MP::version);
         curl_setopt($connect, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($connect, CURLOPT_HEADER, true);
         curl_setopt($connect, CURLOPT_SSL_VERIFYPEER, true);
         curl_setopt($connect, CURLOPT_CAINFO, $GLOBALS["LIB_LOCATION"] . "/cacert.pem");
         curl_setopt($connect, CURLOPT_CUSTOMREQUEST, $request["method"]);
@@ -501,15 +502,32 @@ class MPRestClient {
         $connect = self::build_request($request);
 
         $api_result = curl_exec($connect);
+
+        $header_size = curl_getinfo($connect, CURLINFO_HEADER_SIZE);
+        $raw_headers = substr($api_result, 0, $header_size);
+        $body = substr($api_result, $header_size);
+
         $api_http_code = curl_getinfo($connect, CURLINFO_HTTP_CODE);
 
         if ($api_result === false) {
             throw new MercadoPagoException (curl_error ($connect));
         }
 
+        
+        $headers = [];
+        $header_lines = explode("\r\n", $raw_headers);
+
+        foreach ($header_lines as $line) {
+            $parts = explode(":", $line, 2);
+            if (count($parts) == 2) {
+                $headers[strtolower(trim($parts[0]))] = trim($parts[1]);
+            }
+        }
+
         $response = array(
             "status" => $api_http_code,
-            "response" => json_decode($api_result, true)
+            "response" => json_decode($body, true),
+            "headers" => $headers
         );
 
         if ($response['status'] >= 400) {
@@ -527,7 +545,9 @@ class MPRestClient {
                 }
             }
 
-            throw new MercadoPagoException ($message, $response['status']);
+            $requestId = isset($headers['x-request-id']) ? $headers['x-request-id'] : null;
+
+            throw new MercadoPagoException($message, $response['status'], null, $requestId);
         }
 
         curl_close($connect);
@@ -573,8 +593,15 @@ class MPRestClient {
 }
 
 class MercadoPagoException extends Exception {
-    public function __construct($message, $code = 500, Exception $previous = null) {
-        // Default code 500
+
+    private $requestId;
+
+    public function __construct($message, $code = 500, Exception $previous = null, $requestId = null) {
         parent::__construct($message, $code, $previous);
+        $this->requestId = $requestId;
+    }
+
+    public function getRequestId() {
+        return $this->requestId;
     }
 }
