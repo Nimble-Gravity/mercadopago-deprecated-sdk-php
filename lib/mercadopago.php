@@ -532,13 +532,13 @@ class MPRestClient {
 
         if ($response['status'] >= 400) {
             $message = $response['response']['message'];
-            if (isset ($response['response']['causes'])) {
-                if (isset ($response['response']['causes']['code']) && isset ($response['response']['causes']['description'])) {
-                    $message .= " - ".$response['response']['causes']['code'].': '.$response['response']['causes']['description'];
-                } else if (is_array ($response['response']['causes'])) {
-                    $causes = $response['response']['causes'];
-                    foreach ($causes as $cause) {
-                        if (isset ($cause['code']) && isset ($cause['description'])) {
+            $causes_data = $response['response']['causes'] ?? $response['response']['cause'] ?? NULL;
+            if ($causes_data !== NULL) {
+                if (isset($causes_data['code']) && isset($causes_data['description'])) {
+                    $message .= " - ".$causes_data['code'].': '.$causes_data['description'];
+                } else if (is_array($causes_data)) {
+                    foreach ($causes_data as $cause) {
+                        if (isset($cause['code']) && isset($cause['description'])) {
                             $message .= " - ".$cause['code'].': '.$cause['description'];
                         }
                     }
