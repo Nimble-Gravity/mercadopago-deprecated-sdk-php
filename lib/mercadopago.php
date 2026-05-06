@@ -460,6 +460,8 @@ class MPRestClient {
         curl_setopt($connect, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($connect, CURLOPT_HEADER, true);
         curl_setopt($connect, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($connect, CURLOPT_CONNECTTIMEOUT, 10);
+        curl_setopt($connect, CURLOPT_TIMEOUT, 30);
         curl_setopt($connect, CURLOPT_CUSTOMREQUEST, $request["method"]);
         curl_setopt($connect, CURLOPT_HTTPHEADER, $headers);
 
